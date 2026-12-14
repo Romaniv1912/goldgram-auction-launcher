@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Запуск аукціону GoldGram</title>
+<title>Аукціон GoldGram</title>
 <script src="https://unpkg.com/@tonconnect/ui@6.2.1/dist/tonconnect-ui.min.js"></script>
 <style>
   :root{color-scheme:light dark;--bg:#f6f5f2;--card:#fff;--text:#1d1d1b;--muted:#6b6a66;--line:#e4e2dc;--accent:#0098ea;--ok:#1f8a4c;--bad:#c0392b}
@@ -9,99 +9,60 @@
   main{max-width:560px;margin:0 auto;padding:24px 16px 48px}h1{font-size:22px;margin:0 0 4px}.muted{color:var(--muted);font-size:14px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
   dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}dt{color:var(--muted)}dd{margin:0;word-break:break-all}
-  .step{display:flex;gap:12px;align-items:flex-start}.num{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-weight:600}
-  .done .num{background:var(--ok);border-color:var(--ok);color:#fff}.step h2{font-size:16px;margin:2px 0}
-  button.go{margin-top:10px;padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
-  button.go:disabled{opacity:.4;cursor:not-allowed}.status{font-size:14px;margin-top:6px}.err{color:var(--bad)}.okc{color:var(--ok)}
+  h2{font-size:16px;margin:0 0 2px}button.go{margin-top:10px;padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+  button.go:disabled{opacity:.4;cursor:not-allowed}button.red{background:var(--bad)}.status{font-size:14px;margin-top:6px}.err{color:var(--bad)}.okc{color:var(--ok)}
   #tc{display:flex;justify-content:center;margin-top:14px}
 </style></head><body><main>
-<h1>Запуск аукціону</h1><div class="muted">Підпис через гаманець (TON Connect). Seed-фраза не потрібна.</div>
+<h1>Аукціон GoldGram</h1><div class="muted">Як у GetGems: одна транзакція через Getgems Deployer. Підпис у гаманці, seed-фраза не потрібна.</div>
 <div class="card"><dl>
   <dt>NFT</dt><dd id="i-nft"></dd><dt>Аукціон</dt><dd id="i-auc"></dd><dt>Гаманець</dt><dd id="i-seller"></dd>
   <dt>Мін. ставка</dt><dd id="i-min"></dd><dt>Викуп</dt><dd id="i-max"></dd><dt>Крок</dt><dd id="i-step"></dd><dt>Кінець</dt><dd id="i-end"></dd>
   <dt>Комісія</dt><dd>GetGems 5%, роялті колекції 0%</dd></dl></div>
 <div id="tc"></div><div id="who" class="status" style="text-align:center"></div>
-<div class="card step" id="s1"><div class="num">1</div><div><h2>Створити контракт аукціону</h2>
-  <div class="muted">0.05 TON. Обов'язково до кроку 2.</div><div class="status" id="st1">Перевіряю…</div>
-  <button class="go" id="b1" disabled>Підписати крок 1</button></div></div>
-<div class="card step" id="s2"><div class="num">2</div><div><h2>Передати NFT на аукціон</h2>
-  <div class="muted">0.15 TON, частина повернеться. Доступно лише після кроку 1.</div><div class="status" id="st2">Перевіряю…</div>
-  <button class="go" id="b2" disabled>Підписати крок 2</button></div></div>
+<div class="card"><h2>Виставити на аукціон</h2>
+  <div class="muted">Одна транзакція: 0.233 TON, з них ~0.209 одразу повернеться, 0.02 лишається в аукціоні до його завершення.</div>
+  <div class="status" id="st1">Перевіряю…</div><button class="go" id="b1" disabled>Виставити</button></div>
 <div class="card" id="final" hidden></div>
-<div class="card step" id="s3"><div class="num">✕</div><div><h2>Скасувати аукціон</h2>
-  <div class="muted">0.15 TON, решта повернеться. Можливо лише поки немає ставок; NFT повернеться на ваш гаманець.</div>
-  <div class="status" id="st3"></div><button class="go" id="b3" disabled style="background:var(--bad)">Скасувати аукціон</button></div></div>
+<div class="card"><h2>Скасувати аукціон</h2>
+  <div class="muted">0.15 TON, решта повернеться. Лише поки немає ставок; NFT повернеться на ваш гаманець.</div>
+  <div class="status" id="st2"></div><button class="go red" id="b2" disabled>Скасувати</button></div>
 <script>
-const C = {"auction":"UQAj1Q-zz1DZq2gl_L6gIvbBuW5e7FwFtiJpvYz7SNZga6vl","auctionRaw":"0:23d50fb3cf50d9ab6825fcbea022f6c1b96e5eec5c05b62269bd8cfb48d6606b","nft":"EQCB5i6dPRVVjC-KOftoxfSC0pa7EV4H_uHbmxJsevC5cxAR","nftRaw":"0:81e62e9d3d15558c2f8a39fb68c5f482d296bb115e07fee1db9b126c7af0b973","sellerRaw":"0:b9d3ec578d807bc169970625aa96cdfc918d16fdf3561a8259a6c559358bcb7b","seller":"UQC50-xXjYB7wWmXBiWqls38kY0W_fNWGoJZpsVZNYvLe5X0","deploy":{"amount":"50000000","payload":"te6cckEBAQEADgAAGJrwdEcAAAAAAAAAAP1hazk=","stateInit":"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"},"transfer":{"amount":"150000000","payload":"te6cckEBAQEAVgAAp1/MPRQAAAAAAAAAAIAEeqH2eeobNW0Ev5fUBF7YNy3L3YuAtsRNN7GfaRrMDXAC50+xXjYB7wWmXBiWqls38kY0W/fNWGoJZpsVZNYvLeyAX14QCMOVuYs="},"cancel":{"amount":"150000000","payload":"te6cckEBAQEADgAAGLgg6cIAAAAAAAAAAKkIanU=","auctionBounceable":"EQAj1Q-zz1DZq2gl_L6gIvbBuW5e7FwFtiJpvYz7SNZga_Yg"},"info":{"minBid":"1","maxBid":"150","step":5,"stepMin":10,"end":1797416430}};
+const C = {"auction":"EQCIzjbdsKd-QUvcVZNgnVsRDrD_H5v_u8fIM2g5lzFN965U","auctionRaw":"0:88ce36ddb0a77e414bdc5593609d5b110eb0ff1f9bffbbc7c833683997314df7","nft":"EQCB5i6dPRVVjC-KOftoxfSC0pa7EV4H_uHbmxJsevC5cxAR","nftRaw":"0:81e62e9d3d15558c2f8a39fb68c5f482d296bb115e07fee1db9b126c7af0b973","seller":"UQC50-xXjYB7wWmXBiWqls38kY0W_fNWGoJZpsVZNYvLe5X0","sellerRaw":"0:b9d3ec578d807bc169970625aa96cdfc918d16fdf3561a8259a6c559358bcb7b","list":{"address":"EQCB5i6dPRVVjC-KOftoxfSC0pa7EV4H_uHbmxJsevC5cxAR","amount":"233000000","payload":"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"},"cancel":{"address":"EQCIzjbdsKd-QUvcVZNgnVsRDrD_H5v_u8fIM2g5lzFN965U","amount":"150000000","payload":"te6cckEBAQEADAAAFAAAAABjYW5jZWx5IUuu"},"info":{"min":"1","max":"150","buyout":"150.1","step":5,"stepMin":10,"end":1797417939},"deployer":"EQA51jCD5I9GRS_4oEzQ03M6kMi-KZqllRtidBdZssF-DjDh"};
 const $ = (id) => document.getElementById(id);
 $("i-nft").textContent = C.nft; $("i-auc").textContent = C.auction; $("i-seller").textContent = C.seller;
-$("i-min").textContent = C.info.minBid + " TON"; $("i-max").textContent = C.info.maxBid ? C.info.maxBid + " TON" : "немає";
+$("i-min").textContent = C.info.min + " TON";
+$("i-max").textContent = C.info.max ? C.info.max + " TON (ставка від " + C.info.buyout + " TON забирає NFT одразу)" : "немає";
 $("i-step").textContent = C.info.step + "% (не менше 0.1 TON), продовження " + C.info.stepMin + " хв";
 $("i-end").textContent = new Date(C.info.end * 1000).toLocaleString("uk-UA");
 
 const tc = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: "https://romaniv1912.github.io/goldgram-auction-launcher/tonconnect-manifest.json", buttonRootId: "tc" });
-let state = { deployed: false, nftOnAuction: false, nftWithSeller: false, active: false, rightWallet: false };
-
-async function api(path) { const r = await fetch("https://toncenter.com/api/v3/" + path); if (!r.ok) throw new Error(r.status); return r.json(); }
+const S = { owner: null, sent: false };
 async function refresh() {
-  // toncenter без ключа дозволяє ~1 запит/с: робимо запити з паузою і не чіпаємо стан, якщо запит не вдався
   try {
-    const a = (await api("accountStates?address=" + encodeURIComponent(C.auction) + "&include_boc=false")).accounts?.[0];
-    state.deployed = a?.status === "active"; state.loaded1 = true;
-  } catch (e) {}
-  await new Promise((r) => setTimeout(r, 1300));
-  try {
-    const n = (await api("nft/items?address=" + encodeURIComponent(C.nft))).nft_items?.[0];
-    const owner = n?.owner_address?.toLowerCase();
-    state.nftOnAuction = owner === C.auctionRaw.toLowerCase();
-    state.nftWithSeller = owner === C.sellerRaw.toLowerCase(); state.loaded2 = true;
+    const r = await fetch("https://toncenter.com/api/v3/nft/items?address=" + encodeURIComponent(C.nft));
+    if (r.ok) { const n = (await r.json()).nft_items?.[0]; S.owner = n?.owner_address?.toLowerCase() || null; }
   } catch (e) {}
   render();
 }
 function render() {
-  const acc = tc.account;
-  state.rightWallet = !!acc && acc.address.toLowerCase() === C.sellerRaw.toLowerCase();
-  $("who").innerHTML = !acc ? "Підключіть гаманець, на якому лежить NFT." :
-    state.rightWallet ? '<span class="okc">Підключено правильний гаманець.</span>' :
-    '<span class="err">Підключено інший гаманець. Потрібен ' + C.seller + '</span>';
-  $("s1").classList.toggle("done", state.deployed);
-  $("st1").innerHTML = state.deployed ? '<span class="okc">Контракт створено.</span>' : "Контракт ще не створено.";
-  $("b1").disabled = !state.rightWallet || state.deployed;
-  $("s2").classList.toggle("done", state.nftOnAuction);
-  $("st2").innerHTML = state.nftOnAuction ? '<span class="okc">NFT на аукціоні.</span>' :
-    !state.loaded2 ? "Перевіряю…" : !state.nftWithSeller ? '<span class="err">NFT не на вашому гаманці.</span>' :
-    state.deployed ? "Можна передавати NFT." : "Чекає на крок 1.";
-  $("b2").disabled = !state.rightWallet || !state.deployed || state.nftOnAuction || !state.nftWithSeller;
-  $("b3").disabled = !state.rightWallet || !state.nftOnAuction;
-  if (!state.nftOnAuction && state.nftWithSeller && state.cancelSent) $("st3").innerHTML = '<span class="okc">Аукціон скасовано, NFT на вашому гаманці.</span>';
-  $("final").hidden = !(state.deployed && state.nftOnAuction);
-  if (state.deployed && state.nftOnAuction) {
-    $("final").hidden = false;
-    $("final").innerHTML = '<b class="okc">Аукціон запущено.</b><br>Ставка = переказ TON на адресу аукціону (мінімум ' + C.info.minBid +
-      ' TON).<br><a href="https://tonviewer.com/' + C.auction + '" target="_blank" rel="noopener">Відкрити в tonviewer</a>';
-  }
+  const acc = tc.account, right = !!acc && acc.address.toLowerCase() === C.sellerRaw.toLowerCase();
+  const withSeller = S.owner === C.sellerRaw.toLowerCase(), onAuction = S.owner === C.auctionRaw.toLowerCase();
+  $("who").innerHTML = !acc ? "Підключіть гаманець, на якому лежить NFT." : right ? '<span class="okc">Підключено правильний гаманець.</span>'
+    : '<span class="err">Підключено інший гаманець. Потрібен ' + C.seller + "</span>";
+  $("st1").innerHTML = S.owner === null ? "Перевіряю…" : onAuction ? '<span class="okc">NFT на аукціоні.</span>'
+    : withSeller ? (S.sent ? "Відправлено, чекаю підтвердження…" : "NFT на вашому гаманці, можна виставляти.") : '<span class="err">NFT на іншій адресі.</span>';
+  $("b1").disabled = !right || !withSeller;
+  $("b2").disabled = !right || !onAuction;
+  $("final").hidden = !onAuction;
+  if (onAuction) $("final").innerHTML = '<b class="okc">Аукціон запущено.</b><br>Ставка = переказ TON на адресу аукціону (мінімум ' + C.info.min +
+    ' TON).<br><a href="https://tonviewer.com/' + C.auction + '" target="_blank" rel="noopener">Аукціон у tonviewer</a> · <a href="https://getgems.io/nft/' + C.nft + '" target="_blank" rel="noopener">NFT на getgems</a>';
 }
-async function send(step) {
-  const m = step === 1
-    ? { address: C.auction, amount: C.deploy.amount, payload: C.deploy.payload, stateInit: C.deploy.stateInit }
-    : { address: C.nft, amount: C.transfer.amount, payload: C.transfer.payload };
-  const st = $("st" + step);
-  try {
-    // повторна перевірка перед кроком 2: контракт має вже існувати
-    if (step === 2) { await refresh(); if (!state.deployed) { st.innerHTML = '<span class="err">Контракт ще не створено.</span>'; return; } }
-    await tc.sendTransaction({ validUntil: Math.floor(Date.now() / 1000) + 300, network: "-239", messages: [m] });
-    st.textContent = "Відправлено, чекаю підтвердження в мережі…";
-  } catch (e) { st.innerHTML = '<span class="err">Не відправлено: ' + (e?.message || e) + "</span>"; }
+async function send(m, st, onOk) {
+  try { await tc.sendTransaction({ validUntil: Math.floor(Date.now() / 1000) + 300, network: "-239", messages: [m] }); onOk(); }
+  catch (e) { $(st).innerHTML = '<span class="err">Не відправлено: ' + (e?.message || e) + "</span>"; }
 }
-$("b1").onclick = () => send(1); $("b2").onclick = () => send(2);
-$("b3").onclick = async () => {
-  if (!confirm("Скасувати аукціон і повернути NFT на ваш гаманець?")) return;
-  try {
-    await tc.sendTransaction({ validUntil: Math.floor(Date.now() / 1000) + 300, network: "-239",
-      messages: [{ address: C.cancel.auctionBounceable, amount: C.cancel.amount, payload: C.cancel.payload }] });
-    state.cancelSent = true; $("st3").textContent = "Відправлено, чекаю повернення NFT…";
-  } catch (e) { $("st3").innerHTML = '<span class="err">Не відправлено: ' + (e?.message || e) + "</span>"; }
-};
+$("b1").onclick = () => send(C.list, "st1", () => { S.sent = true; render(); });
+$("b2").onclick = () => { if (confirm("Скасувати аукціон і повернути NFT?")) send(C.cancel, "st2", () => { $("st2").textContent = "Відправлено, чекаю повернення NFT…"; }); };
 tc.onStatusChange(render);
-refresh(); setInterval(refresh, 8000);
+refresh(); setInterval(refresh, 6000);
 </script></main></body></html>
